@@ -184,10 +184,13 @@ class UniMERNetOCR:
 
 if __name__ == "__main__":
     import time
-    from pathlib import Path
 
-    _venv_python = Path(__file__).resolve().parent / "venv-unimer" / "bin" / "python"
-    if _venv_python.is_file() and sys.executable != str(_venv_python):
+    _project_root = Path(__file__).resolve().parent
+    _venv_dir = _project_root / ".venv"
+    if not (_venv_dir / "bin" / "python").is_file():
+        _venv_dir = _project_root / "venv-unimer"
+    _venv_python = _venv_dir / "bin" / "python"
+    if _venv_python.is_file() and Path(sys.prefix).resolve() != _venv_dir.resolve():
         os.execv(str(_venv_python), [str(_venv_python)] + sys.argv)
 
     faulthandler.enable()

@@ -123,8 +123,8 @@ git clone https://github.com/nono271105/mathview.git
 cd mathview
 
 # 2. Environnement virtuel dédié (ne pas réutiliser un ancien venv)
-python3.12 -m venv venv-unimer
-source venv-unimer/bin/activate
+python3.12 -m venv .venv
+source .venv/bin/activate
 
 # 3. Dépendances Python
 pip install -r requirements.txt
@@ -135,6 +135,8 @@ python mathview_app.py
 ```
 
 L'installation de `unimernet` avec `--no-deps` évite `opencv-python` (non headless), en conflit avec les plugins Qt de PySide6, ainsi que des dépendances d'entraînement inutiles.
+
+Les scripts utilisent `.venv` par défaut et reconnaissent encore `venv-unimer` pour les installations existantes. Il suffit d'un seul environnement virtuel.
 
 ### Configuration
 

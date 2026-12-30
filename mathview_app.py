@@ -17,10 +17,14 @@ import sys
 import os
 from pathlib import Path
 
-# Si exécuté hors de l'environnement virtuel dédié (Python 3.12 obligatoire pour transformers 4.42.4),
-# bascule automatiquement sur l'interpréteur de venv-unimer.
-_venv_python = Path(__file__).resolve().parent / "venv-unimer" / "bin" / "python"
-if _venv_python.is_file() and sys.executable != str(_venv_python):
+# Python 3.12 est obligatoire pour transformers 4.42.4. Accepte aussi l'ancien nom
+# `venv-unimer` afin de ne pas casser les installations existantes.
+_project_root = Path(__file__).resolve().parent
+_venv_dir = _project_root / ".venv"
+if not (_venv_dir / "bin" / "python").is_file():
+    _venv_dir = _project_root / "venv-unimer"
+_venv_python = _venv_dir / "bin" / "python"
+if _venv_python.is_file() and Path(sys.prefix).resolve() != _venv_dir.resolve():
     os.execv(str(_venv_python), [str(_venv_python)] + sys.argv)
 
 # Variables d'environnement : à poser AVANT l'import de Qt WebEngine (via mathview_ui)

@@ -2,11 +2,11 @@
 # (transformers 4.42.4 impose tokenizers 0.19.1, qui n'a pas de version précompilée
 #  pour Python 3.13 et ne peut pas non plus être compilé sur cette version.)
 #
-#   python3.12 -m venv venv-unimer && source venv-unimer/bin/activate
+#   python3.12 -m venv .venv && source .venv/bin/activate
 #   pip install -r requirements.txt
 #   pip install --no-deps unimernet==0.2.3
 #
-# UniMERNet exige transformers==4.42.4 et timm<0.10 : ne pas réutiliser l'ancien venv.
+# UniMERNet exige transformers==4.42.4 et timm<0.10 : utiliser un environnement dédié.
 # Son installation « --no-deps » évite opencv-python (non headless), qui entre en
 # conflit avec les plugins Qt de PySide6, et les dépendances d'entraînement inutiles.
 

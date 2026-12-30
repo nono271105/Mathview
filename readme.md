@@ -59,6 +59,7 @@
 ### Performance et robustesse
 
 - Chargement du modèle en arrière-plan au démarrage, analyse dans un thread dédié : l'interface reste fluide
+- Import limité aux modules d'inférence UniMERNet ; les modules d'entraînement et de données ne sont pas chargés
 - Téléchargement du modèle au premier lancement, puis **mode hors ligne** (`HF_HUB_OFFLINE`) : aucune requête réseau ensuite
 - Vérification des poids après chargement : un modèle aux poids aléatoires est refusé
 - Calcul sur processeur par défaut, GPU du Mac (MPS) en option, avec **repli automatique sur le processeur** en cas d'échec
@@ -123,20 +124,19 @@ git clone https://github.com/nono271105/mathview.git
 cd mathview
 
 # 2. Environnement virtuel dédié (ne pas réutiliser un ancien venv)
-python3.12 -m venv .venv
-source .venv/bin/activate
+uv venv --python 3.12 .venv
 
 # 3. Dépendances Python
-pip install -r requirements.txt
-pip install --no-deps unimernet==0.2.3
+uv pip install --prefix .venv -r requirements.txt
+uv pip install --prefix .venv --no-deps unimernet==0.2.3
 
 # 4. Lancement (le modèle est téléchargé au premier démarrage)
-python mathview_app.py
+MATHVIEW_DEVICE=auto .venv/bin/python mathview_app.py
 ```
 
-L'installation de `unimernet` avec `--no-deps` évite `opencv-python` (non headless), en conflit avec les plugins Qt de PySide6, ainsi que des dépendances d'entraînement inutiles.
+L'installation de `unimernet` avec `--no-deps` évite `opencv-python` (non headless), en conflit avec les plugins Qt de PySide6. Le projet installe sa variante `opencv-python-headless` à la place.
 
-Les scripts utilisent `.venv` par défaut et reconnaissent encore `venv-unimer` pour les installations existantes. Il suffit d'un seul environnement virtuel.
+Un seul environnement virtuel est utilisé : `.venv`. MathView n'a pas d'icône dans le Dock ; sa fenêtre s'ouvre au lancement et reste accessible depuis l'icône `Σ` de la barre des menus (`Afficher MathView`) ou le raccourci `Ctrl + Option + S`.
 
 ### Configuration
 

@@ -2,22 +2,23 @@
 # (transformers 4.42.4 impose tokenizers 0.19.1, qui n'a pas de version précompilée
 #  pour Python 3.13 et ne peut pas non plus être compilé sur cette version.)
 #
-#   python3.12 -m venv .venv && source .venv/bin/activate
-#   pip install -r requirements.txt
-#   pip install --no-deps unimernet==0.2.3
+#   uv venv --python 3.12 .venv
+#   uv pip install --prefix .venv -r requirements.txt
+#   uv pip install --prefix .venv --no-deps unimernet==0.2.3
 #
-# UniMERNet exige transformers==4.42.4 et timm<0.10 : utiliser un environnement dédié.
-# Son installation « --no-deps » évite opencv-python (non headless), qui entre en
-# conflit avec les plugins Qt de PySide6, et les dépendances d'entraînement inutiles.
+# UniMERNet exige transformers==4.42.4 et timm<0.10.
+# Garder torch et torchvision sur des versions appariées et déjà vérifiées ensemble.
+# Installer UniMERNet avec « --no-deps » évite opencv-python (non headless), en conflit
+# avec les plugins Qt de PySide6 ; ses dépendances nécessaires sont listées ci-dessous.
 
-PySide6
+PySide6==6.12.0
 pillow
 pyobjc-framework-Cocoa        # raccourci global, plein écran, mode barre des menus
 
-torch>=2.2.2
-torchvision>=0.17.2
+torch==2.14.1
+torchvision==0.29.1
 transformers==4.42.4
-timm>=0.9.16,<0.10
+timm==0.9.16
 albumentations>=1.4.4,<2
 opencv-python-headless
 huggingface_hub
@@ -33,10 +34,12 @@ iopath
 fairscale
 ftfy
 pandas
-rapidfuzz
-webdataset
+rapidfuzz>=3.8.1,<4.0.0
+webdataset>=0.2.86,<0.3.0
 evaluate
 pyyaml
+matplotlib
+wand>=0.6.13,<0.7.0
 
 # Format « SymPy » (optionnel)
 latex2sympy2==1.5.4   # version épinglée : évite une longue recherche de compatibilité

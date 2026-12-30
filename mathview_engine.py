@@ -14,7 +14,11 @@ import sys
 import warnings
 import faulthandler
 import logging
+from collections.abc import Callable
+from importlib.machinery import ModuleSpec
+from importlib.util import find_spec
 from pathlib import Path
+from types import ModuleType
 
 warnings.filterwarnings("ignore", category=UserWarning)
 warnings.filterwarnings("ignore", category=FutureWarning)
@@ -31,6 +35,39 @@ UNIMER_DEVICE = os.environ.get("MATHVIEW_DEVICE", "cpu")
 _PRELOAD_ERROR = None
 
 
+def _install_namespace_package(name: str, package_path: Path) -> None:
+    package = ModuleType(name)
+    package_path_str = str(package_path)
+    package.__dict__["__path__"] = [package_path_str]
+    package.__package__ = name
+    spec = ModuleSpec(name, loader=None, is_package=True)
+    spec.submodule_search_locations = [package_path_str]
+    package.__spec__ = spec
+    sys.modules[name] = package
+
+
+def _prepare_unimernet_imports() -> None:
+    """Skip package initializers that eagerly load unrelated training components."""
+    if "unimernet" not in sys.modules:
+        spec = find_spec("unimernet")
+        if spec is None or not spec.submodule_search_locations:
+            raise ImportError("Impossible de localiser le paquet UniMERNet.")
+        _install_namespace_package(
+            "unimernet", Path(next(iter(spec.submodule_search_locations)))
+        )
+
+    if "fairscale" not in sys.modules:
+        spec = find_spec("fairscale")
+        if spec is None or not spec.submodule_search_locations:
+            raise ImportError("Impossible de localiser le paquet FairScale.")
+        package_path = Path(next(iter(spec.submodule_search_locations)))
+        _install_namespace_package("fairscale", package_path)
+        _install_namespace_package("fairscale.nn", package_path / "nn")
+        _install_namespace_package(
+            "fairscale.nn.checkpoint", package_path / "nn" / "checkpoint"
+        )
+
+
 def preload():
     """
     Importe torch et unimernet tout de suite, dans le thread principal et avant Qt.
@@ -45,6 +82,7 @@ def preload():
         os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
     try:
         import torch  # noqa: F401
+        _prepare_unimernet_imports()
         import unimernet.models.unimernet.unimernet  # noqa: F401
         import unimernet.processors  # noqa: F401
     except Exception as err:  # l'erreur sera relevée au chargement du modèle
@@ -112,15 +150,28 @@ def ensure_unimer_files(on_status=None) -> Path:
 class UniMERNetOCR:
     """Enveloppe d'UniMERNet : charge le modèle une fois ; l'instance s'appelle sur une image PIL."""
 
-    def __init__(self, model_dir: Path):
+    def __init__(
+        self,
+        model_dir: Path,
+        on_status: Callable[[str], None] | None = None,
+    ):
         if _PRELOAD_ERROR is not None:
             raise RuntimeError(f"Bibliothèques indisponibles : {_PRELOAD_ERROR}")
+        if on_status:
+            on_status("Import des bibliothèques OCR…")
         import torch
         from omegaconf import OmegaConf
+        _prepare_unimernet_imports()
+        if on_status:
+            on_status("Import du modèle UniMERNet…")
         from unimernet.models.unimernet.unimernet import UniMERModel
+        if on_status:
+            on_status("Import du traitement d’image…")
         from unimernet.processors import load_processor
 
         self._torch = torch
+        if on_status:
+            on_status("Construction de l’architecture OCR…")
 
         # Configuration équivalente au demo.yaml du dépôt, sans passer par Config / Task.
         cfg = OmegaConf.create({
@@ -133,12 +184,18 @@ class UniMERNetOCR:
             "model_config": {"model_name": str(model_dir), "max_seq_len": UNIMER_MAX_TOKENS},
         })
         model = UniMERModel.from_config(cfg)
+        if on_status:
+            on_status("Chargement des poids du modèle…")
         self._load_weights(model, model_dir / "pytorch_model.pth")
 
         mps_ok = bool(getattr(torch.backends, "mps", None) and torch.backends.mps.is_available())
         use_mps = UNIMER_DEVICE in ("auto", "mps") and mps_ok
         self.device = torch.device("mps" if use_mps else "cpu")
+        if on_status:
+            on_status(f"Préparation du modèle sur {self.device}…")
         self.model = model.to(self.device).eval()
+        if on_status:
+            on_status("Préparation du traitement d’image…")
         self.vis_processor = load_processor(
             "formula_image_eval", OmegaConf.create({"image_size": list(UNIMER_IMAGE_SIZE)})
         )
@@ -187,8 +244,6 @@ if __name__ == "__main__":
 
     _project_root = Path(__file__).resolve().parent
     _venv_dir = _project_root / ".venv"
-    if not (_venv_dir / "bin" / "python").is_file():
-        _venv_dir = _project_root / "venv-unimer"
     _venv_python = _venv_dir / "bin" / "python"
     if _venv_python.is_file() and Path(sys.prefix).resolve() != _venv_dir.resolve():
         os.execv(str(_venv_python), [str(_venv_python)] + sys.argv)

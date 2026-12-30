@@ -17,12 +17,9 @@ import sys
 import os
 from pathlib import Path
 
-# Python 3.12 est obligatoire pour transformers 4.42.4. Accepte aussi l'ancien nom
-# `venv-unimer` afin de ne pas casser les installations existantes.
+# Python 3.12 est obligatoire pour transformers 4.42.4.
 _project_root = Path(__file__).resolve().parent
 _venv_dir = _project_root / ".venv"
-if not (_venv_dir / "bin" / "python").is_file():
-    _venv_dir = _project_root / "venv-unimer"
 _venv_python = _venv_dir / "bin" / "python"
 if _venv_python.is_file() and Path(sys.prefix).resolve() != _venv_dir.resolve():
     os.execv(str(_venv_python), [str(_venv_python)] + sys.argv)
@@ -55,17 +52,13 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from mathview_ui import MathViewWindow  # noqa: E402
 
-try:
-    from latex2sympy2 import latex2sympy
-except ImportError:
-    latex2sympy = None
-
-
 # --------------------------------------------------------------------------- #
 #  Fonctions pures : formats et images
 # --------------------------------------------------------------------------- #
 def to_sympy_expr(latex: str) -> str:
-    if not latex2sympy:
+    try:
+        from latex2sympy2 import latex2sympy
+    except ImportError:
         return latex
     try:
         normalized = re.sub(r'operatorname\*?{(\w+)}', r'\1', latex)
@@ -240,10 +233,9 @@ class ModelLoaderThread(QThread):
 
     def run(self):
         try:
-            self.status.emit("Chargement du modèle…")
+            self.status.emit("Vérification du modèle…")
             model_dir = ensure_unimer_files(self.status.emit)
-            self.status.emit("Chargement du modèle…")
-            self.loaded.emit(UniMERNetOCR(model_dir))
+            self.loaded.emit(UniMERNetOCR(model_dir, self.status.emit))
         except Exception as e:
             self.error.emit(f"{type(e).__name__} : {e}")
 
@@ -310,6 +302,7 @@ class MathViewController(QObject):
 
     # -- Modèle ------------------------------------------------------------ #
     def load_model_async(self):
+        self.ui.set_model_loading(True)
         self.ui.set_status("warn", "Chargement du modèle…")
         self.loader_thread = ModelLoaderThread(self)
         self.loader_thread.status.connect(lambda text: self.ui.set_status("warn", text))
@@ -320,6 +313,7 @@ class MathViewController(QObject):
     @Slot(object)
     def on_model_loaded(self, model):
         self.model = model
+        self.ui.set_model_loading(False)
         self.ui.set_status("ready", "Prêt")
         if self.pending_image is not None:
             img = self.pending_image
@@ -329,6 +323,7 @@ class MathViewController(QObject):
     @Slot(str)
     def on_model_load_error(self, err_msg: str):
         logging.error(f"Erreur initialisation modèle: {err_msg}")
+        self.ui.set_model_loading(False)
         self.ui.set_status("error", "Modèle indisponible")
         self.ui.show_error(f"Le modèle n'a pas pu être chargé : {err_msg}")
 

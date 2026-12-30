@@ -23,7 +23,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
-    QPushButton, QTextEdit, QLabel, QCheckBox, QFrame,
+    QPushButton, QTextEdit, QLabel, QCheckBox, QFrame, QProgressBar,
     QButtonGroup, QSystemTrayIcon, QMenu
 )
 from PySide6.QtWebEngineWidgets import QWebEngineView
@@ -154,6 +154,14 @@ QToolTip { background-color: @PAPER@; color: @INK@; border: none; padding: 4px 8
 #statusBadge[kind="busy"]  { color: @BUSY@; border-color: rgba(@BUSY_RGB@, 0.55); }
 #statusBadge[kind="warn"]  { color: @WARN@; border-color: rgba(@WARN_RGB@, 0.55); }
 #statusBadge[kind="error"] { color: @BAD@;  border-color: rgba(@BAD_RGB@, 0.55); }
+
+#modelProgress {
+    border: none;
+    border-radius: 2px;
+    background-color: @RAISED@;
+    max-height: 4px;
+}
+#modelProgress::chunk { background-color: @HIGHLIGHT@; border-radius: 2px; }
 
 #toolBtn {
     background-color: transparent;
@@ -705,6 +713,14 @@ class MathViewWindow(QMainWindow):
         root.setSpacing(14)
 
         root.addLayout(self._build_header())
+        self.model_progress = QProgressBar()
+        self.model_progress.setObjectName("modelProgress")
+        self.model_progress.setRange(0, 0)
+        self.model_progress.setTextVisible(False)
+        self.model_progress.setAccessibleName("Chargement du modèle")
+        self.model_progress.setFixedHeight(4)
+        self.model_progress.hide()
+        root.addWidget(self.model_progress)
         root.addWidget(self._build_settings_panel())
         root.addLayout(self._build_action_row())
         root.addWidget(self._build_source_card())
@@ -879,6 +895,9 @@ class MathViewWindow(QMainWindow):
         self.status_badge.setText(f"●  {text}")
         self.status_badge.setProperty("kind", kind)
         self._repolish(self.status_badge)
+
+    def set_model_loading(self, loading: bool):
+        self.model_progress.setVisible(loading)
 
     def set_output_text(self, text: str):
         self.editor.blockSignals(True)

@@ -2,9 +2,8 @@
 # (transformers 4.42.4 impose tokenizers 0.19.1, qui n'a pas de version précompilée
 #  pour Python 3.13 et ne peut pas non plus être compilé sur cette version.)
 #
-#   uv venv --python 3.12 .venv
-#   uv pip install --prefix .venv -r requirements.txt
-#   uv pip install --prefix .venv --no-deps unimernet==0.2.3
+#   pip install --prefix venv -r requirements.txt
+#   pip install --prefix venv --no-deps unimernet==0.2.3
 #
 # UniMERNet exige transformers==4.42.4 et timm<0.10.
 # Garder torch et torchvision sur des versions appariées et déjà vérifiées ensemble.

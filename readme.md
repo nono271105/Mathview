@@ -123,20 +123,22 @@ MATHVIEW_DEVICE=mps python mathview_engine.py formule.png   # GPU du Mac
 git clone https://github.com/nono271105/mathview.git
 cd mathview
 
-# 2. Environnement virtuel dédié (ne pas réutiliser un ancien venv)
-uv venv --python 3.12 .venv
+# 2. Créer l'environnement virtuel
+python3 -m venv venv
+source venv/bin/activate        # macOS / Linux
+venv\Scripts\activate           # Windows
 
 # 3. Dépendances Python
-uv pip install --prefix .venv -r requirements.txt
-uv pip install --prefix .venv --no-deps unimernet==0.2.3
+pip install --prefix venv -r requirements.txt
+pip install --prefix venv --no-deps unimernet==0.2.3
 
 # 4. Lancement (le modèle est téléchargé au premier démarrage)
-MATHVIEW_DEVICE=auto .venv/bin/python mathview_app.py
+MATHVIEW_DEVICE=auto venv/bin/python mathview_app.py
 ```
 
 L'installation de `unimernet` avec `--no-deps` évite `opencv-python` (non headless), en conflit avec les plugins Qt de PySide6. Le projet installe sa variante `opencv-python-headless` à la place.
 
-Un seul environnement virtuel est utilisé : `.venv`. MathView n'a pas d'icône dans le Dock ; sa fenêtre s'ouvre au lancement et reste accessible depuis l'icône `Σ` de la barre des menus (`Afficher MathView`) ou le raccourci `Ctrl + Option + S`.
+Un seul environnement virtuel est utilisé : `venv`. MathView n'a pas d'icône dans le Dock ; sa fenêtre s'ouvre au lancement et reste accessible depuis l'icône `Σ` de la barre des menus (`Afficher MathView`) ou le raccourci `Ctrl + Option + S`.
 
 ### Configuration
 

@@ -243,7 +243,7 @@ if __name__ == "__main__":
     import time
 
     _project_root = Path(__file__).resolve().parent
-    _venv_dir = _project_root / ".venv"
+    _venv_dir = _project_root / "venv"
     _venv_python = _venv_dir / "bin" / "python"
     if _venv_python.is_file() and Path(sys.prefix).resolve() != _venv_dir.resolve():
         os.execv(str(_venv_python), [str(_venv_python)] + sys.argv)
